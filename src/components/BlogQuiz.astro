@@ -1,0 +1,285 @@
+---
+// src/components/BlogQuiz.astro
+// Import the action
+import { server } from '../actions/QuizActions';
+
+interface QuizQuestion {
+  question: string;
+  answers: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+interface Props {
+  quizData: QuizQuestion[];
+  description: string;
+}
+
+const { quizData, description } = Astro.props;
+let showQuiz = false;
+---
+
+<div class="quizcard">
+  <div class="blog-quiz">
+    <div id="quiz-intro" class="quiz-intro">
+      <h2>Take a quiz to learn more about {description}</h2>
+      <button id="start-button">Start Quiz</button>
+    </div>
+
+    <div id="quiz-content" style="display: none;">
+      <h2>Test Your Knowledge</h2>
+      <div id="score-display" class="score">Score: 0/{quizData.length}</div>
+
+      <div class="question">
+        <h3 id="question-text">{quizData[0].question}</h3>
+        <div class="answers" id="answers-container">
+          {quizData[0].answers.map((answer, answerIndex) => (
+            <div class="answer-button">
+              <input
+                type="radio"
+                name="quiz-answer"
+                value={answerIndex}
+                id={`answer-${answerIndex}`}
+              />
+              <label for={`answer-${answerIndex}`}>
+                {answer}
+              </label>
+            </div>
+          ))}
+        </div>
+        <div id="feedback-container"></div>
+      </div>
+
+      <div class="navigation">
+        <button id="prev-button" disabled>Previous</button>
+        <button id="next-button">Check Answer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script define:vars={{ quizData }}>
+  const startButton = document.getElementById('start-button');
+  const quizContent = document.getElementById('quiz-content');
+  const quizIntro = document.getElementById('quiz-intro');
+
+  startButton?.addEventListener('click', () => {
+    quizIntro.style.display = 'none';
+    quizContent.style.display = 'block';
+    initializeQuiz();
+  });
+
+  function initializeQuiz() {
+    let currentQuestionIndex = 0;
+    let currentScore = 0;
+    let showFeedback = false;
+
+    const nextButton = document.getElementById('next-button');
+    const prevButton = document.getElementById('prev-button');
+    const questionText = document.getElementById('question-text');
+    const answersContainer = document.getElementById('answers-container');
+    const scoreDisplay = document.getElementById('score-display');
+    const feedbackContainer = document.getElementById('feedback-container');
+
+    function updateQuestion() {
+      const question = quizData[currentQuestionIndex];
+      questionText.textContent = question.question;
+      
+      answersContainer.innerHTML = question.answers
+        .map((answer, index) => `
+          <div class="answer-button">
+            <input
+              type="radio"
+              name="quiz-answer"
+              value="${index}"
+              id="answer-${index}-${currentQuestionIndex}"
+            />
+            <label for="answer-${index}-${currentQuestionIndex}">
+              ${answer}
+            </label>
+          </div>
+        `).join('');
+        
+      prevButton.disabled = currentQuestionIndex === 0;
+      nextButton.textContent = showFeedback ? 'Next' : 'Check Answer';
+      feedbackContainer.innerHTML = '';
+      showFeedback = false;
+    }
+
+    nextButton.addEventListener('click', () => {
+      const selectedInput = document.querySelector('input[name="quiz-answer"]:checked');
+      
+      if (!selectedInput && !showFeedback) {
+        alert('Please select an answer');
+        return;
+      }
+
+      if (!showFeedback) {
+        const selectedAnswer = parseInt(selectedInput.value);
+        const isCorrect = selectedAnswer === quizData[currentQuestionIndex].correctIndex;
+        
+        if (isCorrect) {
+          currentScore++;
+          scoreDisplay.textContent = `Score: ${currentScore}/${quizData.length}`;
+        }
+
+        // Replace answer choices with explanation
+        answersContainer.innerHTML = `
+          <div class="explanation ${isCorrect ? 'correct-bg' : 'incorrect-bg'}">
+            <p>${isCorrect ? 'Correct!' : 'Incorrect!'}</p>
+            <p>${quizData[currentQuestionIndex].explanation}</p>
+          </div>
+        `;
+        
+        showFeedback = true;
+        nextButton.textContent = 'Next';
+      } else {
+        if (currentQuestionIndex < quizData.length - 1) {
+          currentQuestionIndex++;
+          updateQuestion();
+        } else {
+          alert(`Quiz completed! Final score: ${currentScore}/${quizData.length}`);
+        }
+      }
+    });
+
+    prevButton.addEventListener('click', () => {
+      if (currentQuestionIndex > 0) {
+        currentQuestionIndex--;
+        updateQuestion();
+      }
+    });
+  }
+</script>
+
+<style>
+  .quiz-intro {
+    text-align: center;
+    padding: 2rem;
+  }
+
+  #quiz-content {
+    display: none;
+  }
+
+  .score {
+    font-size: 1.2rem;
+    font-weight: bold;
+    margin-bottom: 1rem;
+  }
+  .quizcard {
+    background-color: lightblue;
+    border: 2px solid blue;
+    padding: 10px;
+    margin: 10px;
+  }
+
+  .blog-quiz {
+    margin: 3rem 0;
+    padding: 2rem;
+    background: rgba(var(--gray-light), 0.1);
+    border-radius: 8px;
+  }
+
+  .question {
+    margin: 2rem 0;
+  }
+
+  .answers {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin: 1rem 0;
+  }
+
+  .answer-button {
+    position: relative;
+  }
+
+  .answer-button input[type="radio"] {
+    opacity: 0;
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .answer-button label {
+    display: block;
+    padding: 1rem 2rem;
+    background: #f0f0f0;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .answer-button input[type="radio"]:checked + label {
+    background: #4caf50;
+    color: white;
+    border-color: #45a049;
+  }
+
+  .answer-button input[type="radio"]:hover + label {
+    background: #e8e8e8;
+    border-color: #ccc;
+  }
+
+  .answer-button input[type="radio"]:checked:hover + label {
+    background: #45a049;
+  }
+
+  .feedback {
+    padding: 1rem;
+    margin-top: 1rem;
+    border-radius: 4px;
+  }
+
+  .correct {
+    background: #e8f5e9;
+    color: #2e7d32;
+  }
+
+  .incorrect {
+    background: #ffebee;
+    color: #c62828;
+  }
+
+  .navigation {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2rem;
+  }
+
+  button {
+    padding: 0.5rem 1rem;
+    background-color: #4caf50;
+    color: white;
+    border: none;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+
+  button:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+  }
+
+  .explanation {
+    padding: 2rem;
+    border-radius: 8px;
+    margin: 1rem 0;
+    text-align: center;
+  }
+
+  .correct-bg {
+    background-color: #e8f5e9;
+    border: 2px solid #2e7d32;
+  }
+
+  .incorrect-bg {
+    background-color: #ffebee;
+    border: 2px solid #c62828;
+  }
+</style>

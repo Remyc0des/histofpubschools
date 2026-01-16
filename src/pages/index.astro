@@ -1,0 +1,48 @@
+---
+import BaseHead from "../components/BaseHead.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { SITE_TITLE, SITE_DESCRIPTION } from "../consts";
+import protestimage from "../../public/Childrenprotest.jpg";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+  </head>
+  <body>
+    <Header />
+    <main>
+      <h1>🪧 The History of Protest and Schooling</h1>
+      <img width={1020} height={510} src={protestimage.src} alt="" />
+
+      <p>
+        The history of public education in the united states in directly tied to
+        the history of protest, wether it be through
+      </p>
+      <p>
+        In this project we explore multiple examples of student protest both in
+        modern day and through out history.
+      </p>
+      <p>Here are a few ideas on how to get started with the template:</p>
+      <ul>
+        <li>
+          Iritiyah Malik Interviews a Barnard Student on the current state of
+          the school after a series of Pro-Palestine Protest
+        </li>
+        <li>
+          Leon Villagran Interviews a Student in argentina on the state of
+          affairs involving the current administration and their affecets on the
+          education system
+        </li>
+      </ul>
+      <li>
+        Remone Carter exlpores the history of race, protest and schooling in the
+        United states to better understand how intertwined they are.
+      </li>
+    </main>
+
+    <Footer />
+  </body>
+</html>
